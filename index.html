@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEODE PLANIMETER — G0830</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Background Canvas for Main Menu & Game World -->
+    <canvas id="game-canvas" aria-label="Geode Planimeter Game World"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <!-- Top-Left: Health, Level, Stealth -->
+        <div class="hud-panel hud-top-left">
+          <div class="hud-stat-row">
+            <span class="hud-label">SUIT INTEGRITY</span>
+            <div class="health-bar-wrap">
+              <div id="hud-health-bar" class="health-bar-fill" style="width: 100%"></div>
+              <span id="hud-health-text" class="health-bar-text">100 / 100</span>
+            </div>
+          </div>
+          <div class="hud-meta-row">
+            <div class="hud-badge">
+              <span class="hud-mini-label">SECTOR</span>
+              <span id="hud-level" class="hud-value">LVL 1</span>
+            </div>
+            <div class="hud-badge">
+              <span class="hud-mini-label">STEALTH</span>
+              <span id="hud-stealth" class="stealth-pill stealth-safe">SAFE</span>
+            </div>
+            <div class="hud-badge">
+              <span class="hud-mini-label">SCORE</span>
+              <span id="hud-score" class="hud-value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Center: Territory Captured % and Target % -->
+        <div class="hud-panel hud-top-center">
+          <div class="territory-header">
+            <span class="hud-label">TERRITORY CAPTURED</span>
+            <span id="hud-cells-count" class="hud-subvalue">0 / 120 CELLS</span>
+          </div>
+          <div class="territory-progress-wrap">
+            <div id="hud-territory-bar" class="territory-progress-fill" style="width: 0%"></div>
+            <div id="hud-territory-marker" class="territory-target-marker" style="left: 20%"></div>
+            <span id="hud-territory-text" class="territory-progress-text">0% / 20% TARGET</span>
+          </div>
+          <div id="hud-trace-status" class="trace-status-pill">
+            Stand near a Boundary Wheel &amp; press <kbd>SPACE</kbd> to trace
+          </div>
+        </div>
+
+        <!-- Top-Right: Pause & Sound Toggle -->
+        <div class="hud-panel hud-top-right">
+          <button id="btn-hud-help" class="icon-btn" title="Quick Controls (H)" aria-label="Quick Controls">?</button>
+          <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button id="btn-hud-pause" class="hud-action-btn" title="Pause (ESC)">
+            <span>⏸</span> PAUSE
+          </button>
+        </div>
+      </header>
+
+      <!-- Floating Warning Banner -->
+      <div id="hud-alert-banner" class="alert-banner hidden">
+        RESONANCE DETECTED!
+      </div>
+
+      <!-- Bottom Panel: Competing Output Chutes & Objective -->
+      <footer class="hud-bottom">
+        <!-- Left Output Chute (Blue) -->
+        <div class="hud-panel chute-panel chute-blue">
+          <div class="chute-header">
+            <div class="chute-title-group">
+              <span class="chute-dot dot-blue"></span>
+              <span class="chute-name">LEFT CHUTE · AZURE</span>
+            </div>
+            <span id="hud-blue-rate" class="chute-rate">50% FLOW</span>
+          </div>
+          <div class="chute-body">
+            <div class="chute-tank-visual">
+              <div id="hud-blue-tank-fill" class="tank-fill tank-blue" style="height: 0%">
+                <div class="tank-wave"></div>
+              </div>
+              <span id="hud-blue-pct" class="tank-pct">0%</span>
+            </div>
+            <div class="chute-info">
+              <div class="chute-numbers">
+                <span id="hud-blue-energy" class="chute-energy-val">0</span>
+                <span id="hud-blue-target" class="chute-energy-target">/ 0</span>
+              </div>
+              <div class="chute-controls">
+                <button id="btn-blue-dec" class="chute-btn" title="Decrease Blue Supply (Q)">−</button>
+                <button id="btn-blue-inc" class="chute-btn" title="Increase Blue Supply (A)">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Energy Pool, Balance Slider & Objective -->
+        <div class="hud-panel hud-bottom-center">
+          <div class="energy-pool-row">
+            <div class="pool-stat">
+              <span class="hud-mini-label">AVAILABLE ENERGY</span>
+              <span id="hud-avail-energy" class="energy-pool-val">0</span>
+            </div>
+            <div class="pool-stat">
+              <span class="hud-mini-label">BALANCE STATUS</span>
+              <span id="hud-balance-status" class="balance-pill balance-ok">BALANCED</span>
+            </div>
+          </div>
+
+          <div class="splitter-wrap">
+            <span class="split-tag split-blue">BLUE</span>
+            <input
+              id="supply-slider"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value="50"
+              aria-label="Chute Energy Balance Slider"
+            />
+            <span class="split-tag split-purple">PURPLE</span>
+            <button id="btn-balance-equal" class="mini-pill-btn" title="Reset to 50/50 Split">50/50</button>
+          </div>
+
+          <div class="objective-row">
+            <span class="hud-mini-label">OBJECTIVE:</span>
+            <span id="hud-objective" class="objective-text">Capture 20% territory</span>
+          </div>
+        </div>
+
+        <!-- Right Output Chute (Purple) -->
+        <div class="hud-panel chute-panel chute-purple">
+          <div class="chute-header">
+            <div class="chute-title-group">
+              <span class="chute-dot dot-purple"></span>
+              <span class="chute-name">RIGHT CHUTE · AMETHYST</span>
+            </div>
+            <span id="hud-purple-rate" class="chute-rate">50% FLOW</span>
+          </div>
+          <div class="chute-body">
+            <div class="chute-info">
+              <div class="chute-numbers">
+                <span id="hud-purple-energy" class="chute-energy-val">0</span>
+                <span id="hud-purple-target" class="chute-energy-target">/ 0</span>
+              </div>
+              <div class="chute-controls">
+                <button id="btn-purple-dec" class="chute-btn" title="Decrease Purple Supply">-</button>
+                <button id="btn-purple-inc" class="chute-btn" title="Increase Purple Supply (E)">+</button>
+              </div>
+            </div>
+            <div class="chute-tank-visual">
+              <div id="hud-purple-tank-fill" class="tank-fill tank-purple" style="height: 0%">
+                <div class="tank-wave"></div>
+              </div>
+              <span id="hud-purple-pct" class="tank-pct">0%</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+  </div>
+</body>
+</html>
