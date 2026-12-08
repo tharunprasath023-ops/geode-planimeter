@@ -180,4 +180,137 @@ export class TerritorySystem {
   }
 
   // BFS shortest path through safe anchors (RIM + CAPTURED) from endAnchor to startAnchor
+  findSafeArc(endAnchor, startAnchor) {
+    const startKey = keyOf(endAnchor.col, endAnchor.row);
+    const goalKey = keyOf(startAnchor.col, startAnchor.row);
+    if (startKey === goalKey) return [endAnchor];
+
+    const queue = [endAnchor];
+    const parent = new Map();
+    parent.set(startKey, null);
+
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ];
+
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
+      const curKey = keyOf(cur.col, cur.row);
+      if (curKey === goalKey) break;
+
+      for (const [dc, dr] of dirs) {
+        const nc = cur.col + dc;
+        const nr = cur.row + dr;
+        if (!this.grid.inPlayableArea(nc, nr)) continue;
+        if (!this.grid.isSafeAnchor(nc, nr)) continue;
+        const nk = keyOf(nc, nr);
+        if (parent.has(nk)) continue;
+        parent.set(nk, cur);
+        queue.push({ col: nc, row: nr });
+      }
+    }
+
+    const arc = [];
+    let trace = startAnchor;
+    if (!parent.has(goalKey)) {
+      return [endAnchor, startAnchor];
+    }
+    while (trace) {
+      arc.push(trace);
+      trace = parent.get(keyOf(trace.col, trace.row));
+    }
+    return arc;
+  }
+
+  // Flood-fill from exterior (-2, -2) around [-2 .. cols+1] x [-2 .. rows+1]
+  // Any cell inside [0..cols-1] x [0..rows-1] unreachable from exterior is enclosed!
+  closeAndCapture(endAnchor) {
+    const safeArc = this.findSafeArc(endAnchor, this.startAnchor);
+
+    const wallSet = new Set();
+    for (const p of this.path) wallSet.add(keyOf(p.col, p.row));
+    for (const a of safeArc) wallSet.add(keyOf(a.col, a.row));
+    for (let r = 0; r < this.grid.rows; r++) {
+      for (let c = 0; c < this.grid.cols; c++) {
+        if (this.grid.cells[r][c].state === CELL_STATE.CAPTURED) {
+          wallSet.add(keyOf(c, r));
+        }
+      }
+    }
+
+    const minC = -2;
+    const maxC = this.grid.cols + 1;
+    const minR = -2;
+    const maxR = this.grid.rows + 1;
+
+    const visited = new Set();
+    const queue = [{ col: minC, row: minR }];
+    visited.add(keyOf(minC, minR));
+
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ];
+
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
+      for (const [dc, dr] of dirs) {
+        const nc = cur.col + dc;
+        const nr = cur.row + dr;
+        if (nc < minC || nc > maxC || nr < minR || nr > maxR) continue;
+        const nk = keyOf(nc, nr);
+        if (visited.has(nk) || wallSet.has(nk)) continue;
+        visited.add(nk);
+        queue.push({ col: nc, row: nr });
+      }
+    }
+
+    const newlyCaptured = [];
+    let specialsCaptured = 0;
+
+    // 1. Convert active boundary path cells to CAPTURED
+    for (const p of this.path) {
+      const cell = this.grid.getCell(p.col, p.row);
+      if (cell && cell.state !== CELL_STATE.BLOCKED && cell.state !== CELL_STATE.HAZARD) {
+        if (cell.isSpecial) specialsCaptured++;
+        cell.state = CELL_STATE.CAPTURED;
+        newlyCaptured.push({ col: p.col, row: p.row, wasSpecial: cell.isSpecial });
+      }
+    }
+
+    // 2. Convert all enclosed unvisited interior cells to CAPTURED
+    for (let r = 0; r < this.grid.rows; r++) {
+      for (let c = 0; c < this.grid.cols; c++) {
+        const cell = this.grid.cells[r][c];
+        if (
+          cell.state === CELL_STATE.UNCAPTURED ||
+          cell.state === CELL_STATE.SPECIAL
+        ) {
+          if (!visited.has(keyOf(c, r))) {
+            if (cell.isSpecial) specialsCaptured++;
+            cell.state = CELL_STATE.CAPTURED;
+            newlyCaptured.push({ col: c, row: r, wasSpecial: cell.isSpecial });
+          }
+        }
+      }
+    }
+
+    this.grid.triggerCaptureAnim(newlyCaptured);
+    this.path = [];
+    this.armed = false;
+    this.startAnchor = null;
+
+    return {
+      capturedCount: newlyCaptured.length,
+      specialsCaptured,
+      capturedCells: newlyCaptured
+    };
+  }
 }
