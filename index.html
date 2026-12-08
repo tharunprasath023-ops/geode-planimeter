@@ -169,6 +169,275 @@
       </footer>
     </div>
 
+    <!-- MAIN MENU OVERLAY -->
+    <section id="screen-menu" class="overlay-screen">
+      <div class="menu-card">
+        <div class="game-logo">
+          <svg class="logo-svg" viewBox="0 0 120 120" width="92" height="92" aria-hidden="true">
+            <defs>
+              <linearGradient id="crystalGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#818cf8" />
+                <stop offset="100%" stop-color="#c084fc" />
+              </linearGradient>
+              <linearGradient id="crystalGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="100%" stop-color="#f472b6" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="url(#crystalGrad1)" stroke-width="2.5" stroke-dasharray="8 6" />
+            <circle cx="60" cy="60" r="42" fill="rgba(15,23,42,0.75)" stroke="#22d3ee" stroke-width="1.5" />
+            <polygon points="60,16 86,44 76,94 44,94 34,44" fill="url(#crystalGrad1)" opacity="0.9" />
+            <polygon points="60,16 86,44 60,56 34,44" fill="#67e8f9" opacity="0.65" />
+            <polygon points="60,56 86,44 76,94" fill="url(#crystalGrad2)" opacity="0.7" />
+            <circle cx="60" cy="56" r="8" fill="#e0f2fe" />
+          </svg>
+          <span class="game-id-tag">SECTOR ARCHIVE // G0830</span>
+        </div>
+
+        <h1 class="game-title">GEODE PLANIMETER</h1>
+        <p class="game-subtitle">TRACE THE UNKNOWN. CAPTURE THE CRYSTAL WORLD.</p>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="btn-play" class="btn btn-primary">▶ PLAY GAME</button>
+          <button id="btn-level-select" class="btn btn-secondary">◈ LEVEL SELECT</button>
+          <button id="btn-how-to-play" class="btn btn-secondary">? HOW TO PLAY</button>
+          <button id="btn-settings" class="btn btn-secondary">⚙ SETTINGS</button>
+          <button id="btn-credits" class="btn btn-secondary">✦ CREDITS</button>
+        </nav>
+
+        <div class="menu-footer-tip">
+          Use <kbd>WASD</kbd> / <kbd>Arrows</kbd> to move · <kbd>SPACE</kbd> to trace · <kbd>ESC</kbd> to pause
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECT OVERLAY -->
+    <section id="screen-levels" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>SELECT GEODE SECTOR</h2>
+          <button class="close-x" data-back="menu" aria-label="Close">✕</button>
+        </div>
+        <p class="modal-desc">Complete each sector to unlock the deeper resonant chambers below.</p>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-back="menu">← BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY OVERLAY -->
+    <section id="screen-instructions" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>HOW TO PLAY</h2>
+          <button class="close-x" data-back="smart" aria-label="Close">✕</button>
+        </div>
+        <div class="instructions-grid">
+          <div class="inst-box">
+            <h3>1. MOVEMENT &amp; CONTROLS</h3>
+            <ul>
+              <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Arrow Keys</kbd> — Move explorer across safe rails and territory grid.</li>
+              <li><kbd>SPACE</kbd> — Activate / disarm Boundary Tracing near a Boundary Wheel or captured border.</li>
+              <li><kbd>ENTER</kbd> — Confirm / advance dialog or start tracing when prompted.</li>
+              <li><kbd>Q</kbd> / <kbd>E</kbd> — Shift energy flow toward Left (Blue) or Right (Purple) chute.</li>
+              <li><kbd>ESC</kbd> — Pause game.</li>
+            </ul>
+          </div>
+          <div class="inst-box">
+            <h3>2. QUARTZ-FACET PLANIMETER</h3>
+            <ul>
+              <li>Walk along the glowing outer <strong>Planimeter Rim</strong> to any spinning <strong>Boundary Wheel</strong> (or already captured border).</li>
+              <li>Press <kbd>SPACE</kbd> to engage your cyan trace beam.</li>
+              <li>Step into uncaptured cells to draw a boundary path, then return to any safe rim or captured cell to <strong>seal the loop</strong>.</li>
+              <li>All enclosed cells convert into purple <strong>Captured Territory</strong> and generate crystal energy!</li>
+            </ul>
+          </div>
+          <div class="inst-box">
+            <h3>3. COMPETING OUTPUT CHUTES</h3>
+            <ul>
+              <li>Starting in <strong>Level 2</strong>, captured energy flows into two competing crystal tanks: <strong>Blue (Left)</strong> and <strong>Purple (Right)</strong>.</li>
+              <li>Use the bottom slider or <kbd>+</kbd> / <kbd>−</kbd> buttons to split energy flow between both chutes.</li>
+              <li>Giving one chute too much starves the other! Reach <strong>100% target</strong> on both chutes while keeping them balanced.</li>
+            </ul>
+          </div>
+          <div class="inst-box">
+            <h3>4. RESONANT CRYSTAL HAZARDS</h3>
+            <ul>
+              <li>Shards cycle through <strong class="txt-safe">SAFE</strong> → <strong class="txt-warn">WARNING</strong> → <strong class="txt-danger">DANGER</strong>.</li>
+              <li>Stay out of the pulsing red detection ring during active resonance!</li>
+              <li>Being detected damages suit integrity (-25 HP), cancels your active trace, and reduces your stealth bonus.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-inst-back" class="btn btn-primary" data-back="smart">GOT IT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS OVERLAY -->
+    <section id="screen-settings" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>SETTINGS</h2>
+          <button class="close-x" data-back="menu" aria-label="Close">✕</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Master Sound Effects</div>
+              <div class="setting-sub">Web Audio synth cues for tracing, capture, and hazards</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="opt-sfx-enabled" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Ambient Crystal Hum</div>
+              <div class="setting-sub">Subtle subterranean harmonic drone</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="opt-music-enabled" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Master Volume</div>
+              <div class="setting-sub">Adjust audio output gain</div>
+            </div>
+            <input id="opt-volume" type="range" min="0" max="100" value="70" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Reset Saved Progress</div>
+              <div class="setting-sub">Lock sectors 2–5 and clear high scores</div>
+            </div>
+            <button id="btn-reset-progress" class="btn btn-danger-sm">RESET SAVE</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" data-back="menu">SAVE &amp; BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREDITS OVERLAY -->
+    <section id="screen-credits" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>CREDITS</h2>
+          <button class="close-x" data-back="menu" aria-label="Close">✕</button>
+        </div>
+        <div class="credits-body">
+          <p class="credits-highlight">GEODE PLANIMETER (ID: G0830)</p>
+          <p>A 2D Stealth · Puzzle · Strategy Game built entirely with HTML5 Canvas, CSS3, Vanilla JavaScript, and the Web Audio API.</p>
+          <div class="credits-divider"></div>
+          <p><strong>Core Mechanics:</strong> Flood-Fill Planimeter Tracing, Dual-Chute Resource Balancing &amp; Harmonic Crystal Stealth</p>
+          <p><strong>Visual &amp; Audio Engine:</strong> Procedural Canvas Gradients, Particle Emitter &amp; Procedural Synth Audio</p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" data-back="menu">← BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card modal-compact">
+        <h2>GAME PAUSED</h2>
+        <p id="pause-level-name" class="modal-desc">LEVEL 1 – CRYSTAL ENTRANCE</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">▶ RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">↻ RESTART LEVEL</button>
+          <button id="btn-pause-how" class="btn btn-secondary">? HOW TO PLAY</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL COMPLETED OVERLAY -->
+    <section id="screen-complete" class="overlay-screen hidden">
+      <div class="modal-card">
+        <span class="status-badge badge-success">SECTOR STABILIZED</span>
+        <h2 id="complete-title">LEVEL COMPLETE!</h2>
+        <p id="complete-subtitle" class="modal-desc">Planimeter array calibrated and output chutes synchronized.</p>
+
+        <div class="summary-stats">
+          <div class="summary-item">
+            <span class="summary-label">TERRITORY CAPTURED</span>
+            <span id="sum-territory" class="summary-val">0%</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">ENERGY COLLECTED</span>
+            <span id="sum-energy" class="summary-val">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">STEALTH RATING</span>
+            <span id="sum-stealth" class="summary-val">GHOST (0 Hits)</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">TIME ELAPSED</span>
+            <span id="sum-time" class="summary-val">0:00</span>
+          </div>
+        </div>
+
+        <div id="sum-bonuses" class="bonus-list"></div>
+
+        <div class="total-score-box">
+          <span>LEVEL SCORE</span>
+          <strong id="sum-score">0</strong>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary">NEXT LEVEL ▶</button>
+          <button id="btn-complete-replay" class="btn btn-secondary">↻ REPLAY</button>
+          <button id="btn-complete-menu" class="btn btn-secondary">⌂ MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <section id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card modal-compact">
+        <span class="status-badge badge-danger">SUIT INTEGRITY CRITICAL</span>
+        <h2>GAME OVER</h2>
+        <p id="gameover-reason" class="modal-desc">Resonant crystal shards shattered your mining suit.</p>
+        <div class="modal-actions-col">
+          <button id="btn-gameover-restart" class="btn btn-primary">↻ RESTART LEVEL</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary">⌂ RETURN TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL VICTORY OVERLAY -->
+    <section id="screen-victory" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <span class="status-badge badge-victory">ALL SECTORS MASTERED</span>
+        <h2 class="victory-heading">THE CRYSTAL CORE AWAKENS!</h2>
+        <p class="modal-desc">
+          You traced every quartz-facet planimeter, harmonized the dual crystal chutes, and survived the deepest resonant chambers.
+        </p>
+
+        <div id="victory-levels-list" class="victory-levels"></div>
+
+        <div class="total-score-box victory-score">
+          <span>TOTAL EXPEDITION SCORE</span>
+          <strong id="victory-total-score">0</strong>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-play-again" class="btn btn-primary">▶ PLAY AGAIN</button>
+          <button id="btn-victory-menu" class="btn btn-secondary">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </section>
   </div>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
