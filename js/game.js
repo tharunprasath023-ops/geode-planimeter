@@ -766,4 +766,317 @@ export class Game {
       ctx.fill();
     }
   }
+
+  drawConduitPipes(ctx) {
+    const { originX, originY, cellSize, width, height } = this.layout;
+    const gridW = this.grid.cols * cellSize;
+    const gridH = this.grid.rows * cellSize;
+    const midY = originY + gridH * 0.5;
+
+    const leftStartX = originX - cellSize;
+    const leftEndX = Math.max(24, originX - cellSize - 110);
+    const rightStartX = originX + gridW + cellSize;
+    const rightEndX = Math.min(width - 24, rightStartX + 110);
+    const bottomY = Math.min(height - 95, originY + gridH + cellSize + 24);
+
+    // Draw Left Blue Pipe
+    this.drawSinglePipe(
+      ctx,
+      [
+        { x: leftStartX, y: midY },
+        { x: leftEndX, y: midY },
+        { x: leftEndX, y: bottomY }
+      ],
+      "#38bdf8",
+      this.resources.blueFlowIntensity
+    );
+
+    // Draw Right Purple Pipe
+    this.drawSinglePipe(
+      ctx,
+      [
+        { x: rightStartX, y: midY },
+        { x: rightEndX, y: midY },
+        { x: rightEndX, y: bottomY }
+      ],
+      "#c084fc",
+      this.resources.purpleFlowIntensity
+    );
+  }
+
+  drawSinglePipe(ctx, pts, color, intensity) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(30, 41, 59, 0.85)";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.25 + intensity * 0.65;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 12]);
+    ctx.lineDashOffset = -this.time * (30 + intensity * 95);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawGridAndRim(ctx) {
+    const { originX, originY, cellSize } = this.layout;
+    const cols = this.grid.cols;
+    const rows = this.grid.rows;
+
+    // 1. Safe Planimeter Rim background track
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 22, 52, 0.72)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(
+      originX - cellSize,
+      originY - cellSize,
+      (cols + 2) * cellSize,
+      (rows + 2) * cellSize,
+      12
+    );
+    ctx.fill();
+    ctx.stroke();
+
+    // Rim track dashed guide line
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 6]);
+    ctx.strokeRect(
+      originX - cellSize * 0.5,
+      originY - cellSize * 0.5,
+      (cols + 1) * cellSize,
+      (rows + 1) * cellSize
+    );
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 2. Interior Territory Cells
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = this.grid.cells[r][c];
+        const x = originX + c * cellSize;
+        const y = originY + r * cellSize;
+
+        if (cell.state === CELL_STATE.CAPTURED) {
+          const pulse = 0.08 * Math.sin(this.time * 2.5 + (c + r) * 0.4);
+          ctx.fillStyle = `rgba(168, 85, 247, ${0.34 + pulse + cell.captureAnim * 0.35})`;
+          ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+
+          // Facet diagonal highlight
+          ctx.fillStyle = "rgba(216, 180, 254, 0.14)";
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + 2);
+          ctx.lineTo(x + cellSize - 2, y + 2);
+          ctx.lineTo(x + 2, y + cellSize - 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        } else if (cell.state === CELL_STATE.BOUNDARY) {
+          ctx.fillStyle = "rgba(34, 211, 238, 0.28)";
+          ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+          ctx.strokeStyle = "#22d3ee";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        } else if (cell.state === CELL_STATE.BLOCKED) {
+          ctx.fillStyle = "#1e1b4b";
+          ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+          this.drawBlockedCrystal(ctx, x, y, cellSize);
+        } else if (cell.state === CELL_STATE.SPECIAL) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          ctx.fillRect(x, y, cellSize, cellSize);
+          this.drawSpecialCrystal(ctx, x, y, cellSize);
+        } else {
+          ctx.fillStyle = "rgba(7, 13, 32, 0.82)";
+          ctx.fillRect(x, y, cellSize, cellSize);
+        }
+
+        // Neon grid border
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cellSize, cellSize);
+      }
+    }
+
+    // Outer bright border of territory grid
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(originX, originY, cols * cellSize, rows * cellSize);
+
+    // 3. Draw Boundary Wheels on the safe rim
+    for (const w of this.grid.wheels) {
+      const wx = originX + (w.col + 0.5) * cellSize;
+      const wy = originY + (w.row + 0.5) * cellSize;
+      const isPlayerClose =
+        Math.abs(this.player.col - w.col) + Math.abs(this.player.row - w.row) <= 1;
+      this.drawBoundaryWheel(ctx, wx, wy, cellSize * 0.36, w.spin, isPlayerClose);
+    }
+  }
+
+  drawBlockedCrystal(ctx, x, y, size) {
+    const cx = x + size * 0.5;
+    const cy = y + size * 0.5;
+    const r = size * 0.34;
+    ctx.save();
+    ctx.fillStyle = "#312e81";
+    ctx.strokeStyle = "#818cf8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r * 0.85, cy - r * 0.2);
+    ctx.lineTo(cx + r * 0.65, cy + r * 0.85);
+    ctx.lineTo(cx - r * 0.65, cy + r * 0.85);
+    ctx.lineTo(cx - r * 0.85, cy - r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSpecialCrystal(ctx, x, y, size) {
+    const cx = x + size * 0.5;
+    const cy = y + size * 0.5;
+    const pulse = 1 + 0.12 * Math.sin(this.time * 4.5 + x);
+    const r = size * 0.28 * pulse;
+    ctx.save();
+    ctx.shadowColor = "#fde047";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r * 0.8, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r * 0.8, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawBoundaryWheel(ctx, cx, cy, r, spin, highlight) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (highlight) {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.9);
+      glow.addColorStop(0, "rgba(34, 211, 238, 0.55)");
+      glow.addColorStop(1, "rgba(34, 211, 238, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.rotate(spin);
+    ctx.strokeStyle = highlight ? "#67e8f9" : "#38bdf8";
+    ctx.lineWidth = highlight ? 2.5 : 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Spokes
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -r, Math.sin(a) * -r);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = highlight ? "#e0f2fe" : "#22d3ee";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawTracedLine(ctx) {
+    if (!this.territory || this.territory.path.length === 0) return;
+    const { originX, originY, cellSize } = this.layout;
+
+    ctx.save();
+    ctx.strokeStyle = "#22d3ee";
+    ctx.shadowColor = "#22d3ee";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = Math.max(3, cellSize * 0.12);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+    if (this.territory.startAnchor) {
+      ctx.moveTo(
+        originX + (this.territory.startAnchor.col + 0.5) * cellSize,
+        originY + (this.territory.startAnchor.row + 0.5) * cellSize
+      );
+    }
+    for (const p of this.territory.path) {
+      ctx.lineTo(
+        originX + (p.col + 0.5) * cellSize,
+        originY + (p.row + 0.5) * cellSize
+      );
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawBurstAndTexts(ctx) {
+    for (const bp of this.burstParticles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, bp.life / bp.maxLife);
+      ctx.fillStyle = bp.color;
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const ft of this.floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ft.life / 0.5);
+      ctx.font = "bold 14px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = ft.color;
+      ctx.shadowColor = "rgba(0,0,0,0.9)";
+      ctx.shadowBlur = 6;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  drawToast(ctx) {
+    if (this.statusToastTimer <= 0 || !this.statusToast) return;
+    const { width, originY } = this.layout;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.statusToastTimer * 1.4);
+    ctx.font = "600 13px 'Segoe UI', sans-serif";
+    const textW = ctx.measureText(this.statusToast).width;
+    const boxW = Math.min(width - 40, textW + 34);
+    const boxX = (width - boxW) / 2;
+    const boxY = Math.max(82, originY - this.layout.cellSize - 34);
+
+    ctx.fillStyle = "rgba(8, 15, 38, 0.9)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, 28, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(this.statusToast, width / 2, boxY + 14);
+    ctx.restore();
+  }
 }
