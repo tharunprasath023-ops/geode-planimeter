@@ -118,4 +118,84 @@ export class AudioEngine {
     this.ambientNodes = null;
   }
 
+  playTone(freq, duration = 0.1, type = "sine", gainAmt = 0.18, slideTo = null) {
+    if (!this.sfxEnabled) return;
+    this.init();
+    if (!this.ctx || !this.masterGain) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainAmt, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playStep(isTracing = false) {
+    if (isTracing) {
+      this.playTone(540, 0.055, "triangle", 0.09, 680);
+    } else {
+      this.playTone(210, 0.045, "sine", 0.06, 175);
+    }
+  }
+
+  playTraceStart() {
+    this.playTone(420, 0.12, "sine", 0.14, 720);
+    setTimeout(() => this.playTone(760, 0.14, "triangle", 0.1, 980), 55);
+  }
+
+  playTraceCancel() {
+    this.playTone(360, 0.12, "sawtooth", 0.09, 200);
+  }
+
+  playCapture(cellCount = 5) {
+    const base = Math.min(800, 380 + cellCount * 6);
+    this.playTone(base, 0.14, "triangle", 0.18, base * 1.25);
+    setTimeout(() => this.playTone(base * 1.25, 0.18, "sine", 0.16, base * 1.5), 70);
+    setTimeout(() => this.playTone(base * 1.5, 0.24, "sine", 0.14), 145);
+  }
+
+  playEnergyTransfer() {
+    this.playTone(620, 0.06, "sine", 0.05, 740);
+  }
+
+  playResonancePulse() {
+    this.playTone(155, 0.25, "sawtooth", 0.07, 110);
+  }
+
+  playDetected() {
+    this.playTone(220, 0.18, "sawtooth", 0.22, 110);
+    setTimeout(() => this.playTone(165, 0.28, "square", 0.16, 92), 110);
+  }
+
+  playClick() {
+    this.playTone(520, 0.05, "sine", 0.1, 640);
+  }
+
+  playLevelComplete() {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, idx) => {
+      setTimeout(() => this.playTone(n, 0.26, "triangle", 0.18), idx * 95);
+    });
+  }
+
+  playGameOver() {
+    const notes = [330, 293.66, 246.94, 174.61];
+    notes.forEach((n, idx) => {
+      setTimeout(() => this.playTone(n, 0.28, "sawtooth", 0.14), idx * 130);
+    });
+  }
 }
